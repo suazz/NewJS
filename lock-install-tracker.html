@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lock Installation Tracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- jsPDF and html2canvas libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* Professional styling */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .company-header {
+            background: linear-gradient(to right, #1e3a8a, #3b82f6);
+            color: white;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-action {
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .btn-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        .card {
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+        }
+        .card:hover {
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Calculator styling */
+        .calculator {
+            border-radius: 1rem;
+            background-color: #2d3748;
+            overflow: hidden;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+        }
+        .calculator-display {
+            background-color: #1a202c;
+            color: white;
+            text-align: right;
+            padding: 1rem;
+            font-size: 1.5rem;
+            font-family: 'Courier New', monospace;
+        }
+        .calculator-keys {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            background-color: #4a5568;
+        }
+        .calculator-key {
+            background-color: #2d3748;
+            color: white;
+            border: none;
+            font-size: 1.25rem;
+            padding: 1rem 0;
+            transition: all 0.1s;
+        }
+        .calculator-key:hover {
+            background-color: #4a5568;
+        }
+        .calculator-key.operator {
+            background-color: #3b82f6;
+        }
+        .calculator-key.operator:hover {
+            background-color: #2563eb;
+        }
+        .calculator-key.equals {
+            background-color: #059669;
+        }
+        .calculator-key.equals:hover {
+            background-color: #047857;
+        }
+        .calculator-key.clear {
+            background-color: #ef4444;
+        }
+        .calculator-key.clear:hover {
+            background-color: #dc2626;
+        }
+        
+        /* Report styling */
+        #reportOutput {
+            font-family: 'Courier New', monospace;
+            line-height: 1.4;
+            font-size: 0.85rem;
+            background: white;
+            overflow-y: auto;
+        }
+        
+        /* Today's install highlight */
+        .today-install {
+            background-color: #fffbeb;
+            border-color: #fcd34d;
+        }
+
+        /* Modal Popup Styling */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal-container {
+            background-color: white;
+            border-radius: 0.5rem;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .modal-header {
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .modal-content {
+            padding: 1rem;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+        
+        .modal-footer {
+            padding: 1rem;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+        }
+        
+        .close-modal {
+            background: transparent;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #718096;
+        }
+        
+        /* Improved inventory controls */
+        .inventory-control-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        
+        .btn-plus {
+            background-color: #3b82f6;
+            color: white;
+        }
+        
+        .btn-minus {
+            background-color: #ef4444;
+            color: white;
+        }
+        
+        .inventory-control-btn:hover {
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto p-6">
+        <div class="company-header flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold">Lock Installation Tracker</h1>
+                <p class="text-sm mt-1 text-blue-100">Professional Lock Management System</p>
+            </div>
+            <div class="flex space-x-3">
+                <a href="Schedule.html" class="btn-action bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                    Job Schedule Log
+                </a>
+                <button id="saveButton" class="btn-action bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M7.707 10.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V6h1a2 2 0 012 2v7a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2h1v5.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L7 11.586V6h3v5.586l-1.293-1.293z" />
+                    </svg>
+                Save Data
+            </button>
+                <span class="text-blue-100 flex items-center" id="lastSaved"></span>
+            </div>
+        </div>
+        
+        <!-- Job Management Bar -->
+        <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+            <!-- Job selection and management controls -->
+            <div class="flex flex-wrap gap-3 mb-3">
+                <div class="flex items-center">
+                    <label class="font-medium text-gray-700 mr-2">Job:</label>
+                    <select id="jobSelector" class="border rounded px-2 py-1 w-full sm:w-48 md:w-64">
+                        <option value="">-- Select Job --</option>
+                    </select>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="newJobBtn" class="btn-action bg-purple-500 hover:bg-purple-600 text-white font-medium py-1 px-2 rounded text-sm flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                        </svg>
+                        New
+                    </button>
+                    <button id="loadJobBtn" class="btn-action bg-blue-500 hover:bg-blue-600 text-white font-medium py-1 px-2 rounded text-sm flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                        Load
+                    </button>
+                    <button id="deleteJobBtn" class="btn-action bg-red-500 hover:bg-red-600 text-white font-medium py-1 px-2 rounded text-sm flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                        </svg>
+                        Delete
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Save as new job controls -->
+            <div class="flex flex-wrap gap-2 items-center">
+                <input type="text" id="newJobName" placeholder="New Job Name" class="border rounded px-2 py-1 flex-grow min-w-[150px]">
+                <button id="saveAsNewJobBtn" class="btn-action bg-green-500 hover:bg-green-600 text-white font-medium py-1 px-2 rounded text-sm flex items-center whitespace-nowrap">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                    </svg>
+                    Save As New Job
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Lock Tracking Section -->
+            <div class="lg:col-span-2">
+                <div class="card bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold">Lock Inventory</h2>
+                        <div class="flex items-center space-x-3">
+                            <div class="text-sm">
+                                <span class="font-medium">Today:</span> <span id="currentDate"></span>
+                            </div>
+                            <button id="recordAllInstalls" class="btn-action bg-green-600 hover:bg-green-700 text-white font-medium py-1 px-3 rounded flex items-center text-sm">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clip-rule="evenodd" />
+                                </svg>
+                                Record All Installations
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-4 border-b pb-2">
+                            <div class="font-semibold">Lock Type</div>
+                            <div class="font-semibold">Total Quantity</div>
+                            <div class="font-semibold">Installed</div>
+                            <div class="font-semibold">Today's Install</div>
+                            <div class="font-semibold">Remaining</div>
+                        </div>
+                        
+                        <div id="lockItemsContainer">
+                            <!-- Lock items will be dynamically added here -->
+                        </div>
+                        
+                        <div class="flex space-x-3 mt-4">
+                            <button id="addCustomLock" class="btn-action bg-green-500 hover:bg-green-600 text-white font-medium py-2 px-4 rounded flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                                </svg>
+                                Add Custom Lock Type
+                        </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Installation History Section -->
+                <div class="card bg-white rounded-lg shadow-md p-6 mt-6">
+                    <h2 class="text-xl font-semibold mb-4">Installation History</h2>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full bg-white">
+                            <thead>
+                                <tr class="bg-gray-100 text-gray-600 uppercase text-sm leading-normal">
+                                    <th class="py-3 px-4 text-left">Date</th>
+                                    <th class="py-3 px-4 text-left">Lock Type</th>
+                                    <th class="py-3 px-4 text-left">Quantity</th>
+                                    <th class="py-3 px-4 text-left">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="installationHistoryBody" class="text-gray-600 text-sm">
+                                <!-- Installation history will be added here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Section -->
+            <div class="lg:col-span-1">
+                <div class="card bg-white rounded-lg shadow-md p-6 mb-6">
+                    <h2 class="text-xl font-semibold mb-4">Progress Dashboard</h2>
+                    <div class="h-64">
+                        <canvas id="progressChart"></canvas>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="font-medium text-lg">Overall Completion</h3>
+                        <div class="w-full bg-gray-200 rounded-full h-4 mt-2">
+                            <div id="overallProgressBar" class="bg-blue-600 h-4 rounded-full" style="width: 0%"></div>
+                        </div>
+                        <p id="overallPercentage" class="text-right mt-1 text-sm font-medium">0%</p>
+                    </div>
+                    
+                    <div class="mt-4 pt-4 border-t">
+                        <h3 class="font-medium text-lg mb-2">Installation Timeline</h3>
+                        <div class="h-48">
+                            <canvas id="timelineChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tools Section -->
+                <div class="card bg-white rounded-lg shadow-md p-6 mb-6">
+                    <h2 class="text-xl font-semibold mb-4">Tools</h2>
+                    
+                    <!-- Calculator -->
+                    <div class="mb-6">
+                        <h3 class="font-medium text-lg mb-3">Calculator</h3>
+                        <div class="calculator">
+                            <div class="calculator-display" id="calcDisplay">0</div>
+                            <div class="calculator-keys">
+                                <button class="calculator-key clear" data-action="clear">C</button>
+                                <button class="calculator-key" data-action="backspace">⌫</button>
+                                <button class="calculator-key" data-action="percent">%</button>
+                                <button class="calculator-key operator" data-operation="/">÷</button>
+                                
+                                <button class="calculator-key" data-digit="7">7</button>
+                                <button class="calculator-key" data-digit="8">8</button>
+                                <button class="calculator-key" data-digit="9">9</button>
+                                <button class="calculator-key operator" data-operation="*">×</button>
+                                
+                                <button class="calculator-key" data-digit="4">4</button>
+                                <button class="calculator-key" data-digit="5">5</button>
+                                <button class="calculator-key" data-digit="6">6</button>
+                                <button class="calculator-key operator" data-operation="-">−</button>
+                                
+                                <button class="calculator-key" data-digit="1">1</button>
+                                <button class="calculator-key" data-digit="2">2</button>
+                                <button class="calculator-key" data-digit="3">3</button>
+                                <button class="calculator-key operator" data-operation="+">+</button>
+                                
+                                <button class="calculator-key" data-digit="0">0</button>
+                                <button class="calculator-key" data-digit=".">.</button>
+                                <button class="calculator-key equals" data-action="calculate">=</button>
+                                <button class="calculator-key" data-action="copy">📋</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Notes -->
+                    <div>
+                        <h3 class="font-medium text-lg mb-2">Notes</h3>
+                        <textarea id="notesArea" class="w-full border rounded p-3 h-32" placeholder="Add your notes here..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Email Report -->
+                <div class="card bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-4">Generate Report</h2>
+                    <div class="flex">
+                        <button id="generateReportBtn" class="btn-action bg-green-500 hover:bg-green-600 text-white font-medium py-2 px-4 rounded flex-grow flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 0l-3 3a1 1 0 001.414 1.414L9 9.414V13a1 1 0 102 0V9.414l1.293 1.293a1 1 0 001.414-1.414z" clip-rule="evenodd" />
+                            </svg>
+                            Generate Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Popup for Report -->
+    <div class="modal-overlay" id="reportModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 class="text-lg font-semibold">Lock Installation Report</h3>
+                <button class="close-modal" id="closeReportModal">&times;</button>
+            </div>
+            <div class="modal-content">
+                <div id="reportOutput" class="overflow-y-auto"></div>
+            </div>
+            <div class="modal-footer">
+                <button id="savePdfBtn" class="btn-action bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 6a1 1 0 10-2 0v3.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V8z" clip-rule="evenodd" />
+                    </svg>
+                    Save as PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Lock types
+        const defaultLockTypes = [
+            { name: "Left Hand (LH)", total: 0, installed: 0 },
+            { name: "Right Hand (RH)", total: 0, installed: 0 },
+            { name: "Left Hand Reverse (LHR)", total: 0, installed: 0 },
+            { name: "Right Hand Reverse (RHR)", total: 0, installed: 0 },
+            { name: "Panic Bar LHR", total: 0, installed: 0 },
+            { name: "Panic Bar RHR", total: 0, installed: 0 },
+            { name: "Remote Controller", total: 0, installed: 0 }
+        ];
+
+        // Load saved data or use defaults
+        let lockData = JSON.parse(localStorage.getItem('lockData')) || defaultLockTypes;
+        let installationHistory = JSON.parse(localStorage.getItem('installationHistory')) || [];
+        let notes = localStorage.getItem('lockNotes') || '';
+        let lastSaved = localStorage.getItem('lastSavedTime') || null;
+        
+        // Clear default data when loading a job
+        function resetToDefaultData() {
+            lockData = JSON.parse(JSON.stringify(defaultLockTypes)); // Deep copy default lock types
+            installationHistory = [];
+            notes = '';
+            lastSaved = null;
+        }
+
+        // Initialize the UI
+        function initializeUI() {
+            // Initialize todayInstall property if missing
+            lockData.forEach(lock => {
+                if (lock.todayInstall === undefined) {
+                    lock.todayInstall = 0;
+                }
+            });
+            
+            renderLockItems();
+            updateProgressChart();
+            updateTimelineChart();
+            updateOverallProgress();
+            renderInstallationHistory();
+            document.getElementById('notesArea').value = notes;
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString();
+            
+            if (lastSaved) {
+                document.getElementById('lastSaved').textContent = `Last saved: ${new Date(lastSaved).toLocaleString()}`;
+            }
+        }
+
+        // Render lock items
+        function renderLockItems() {
+            const container = document.getElementById('lockItemsContainer');
+            container.innerHTML = '';
+
+            lockData.forEach((lock, index) => {
+                const remaining = lock.total - lock.installed;
+                // Initialize today's installs if not present
+                if (!lock.todayInstall) {
+                    lock.todayInstall = 0;
+                }
+                
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-1 md:grid-cols-5 gap-4 py-3 border-b items-center';
+                row.innerHTML = `
+                    <div class="flex items-center">
+                        <span>${lock.name}</span>
+                        ${index >= defaultLockTypes.length ? `
+                        <button class="ml-2 text-red-500 hover:text-red-700" onclick="removeLockType(${index})">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>` : ''}
+                    </div>
+                    <div class="flex items-center space-x-1">
+                        <input type="number" min="0" value="${lock.total}" 
+                            class="border rounded w-full px-2 py-1"
+                            onchange="updateLockTotal(${index}, this.value)">
+                        <div class="flex space-x-1">
+                            <button class="inventory-control-btn btn-plus" onclick="adjustLockTotal(${index}, 1)">+</button>
+                            <button class="inventory-control-btn btn-minus" onclick="adjustLockTotal(${index}, -1)">-</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-1">
+                        <input type="number" min="0" max="${lock.total}" value="${lock.installed}" 
+                            class="border rounded w-full px-2 py-1"
+                            onchange="updateLockInstalled(${index}, this.value)">
+                        <div class="flex space-x-1">
+                            <button class="inventory-control-btn btn-plus" onclick="adjustLockInstalled(${index}, 1)">+</button>
+                            <button class="inventory-control-btn btn-minus" onclick="adjustLockInstalled(${index}, -1)">-</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-1">
+                        <input type="number" min="0" max="${remaining}" value="${lock.todayInstall}" 
+                            class="border rounded w-full px-2 py-1 today-install" 
+                            onchange="updateTodayInstall(${index}, this.value)">
+                        <div class="flex space-x-1">
+                            <button class="inventory-control-btn btn-plus" onclick="adjustTodayInstall(${index}, 1)">+</button>
+                            <button class="inventory-control-btn btn-minus" onclick="adjustTodayInstall(${index}, -1)">-</button>
+                        </div>
+                    </div>
+                    <div class="font-medium ${remaining > 0 ? 'text-blue-600' : 'text-green-600'}">
+                        ${remaining}
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // Update total lock quantity
+        function updateLockTotal(index, value) {
+            lockData[index].total = parseInt(value) || 0;
+            renderLockItems();
+            updateProgressChart();
+            updateOverallProgress();
+        }
+
+        // Adjust total lock quantity
+        function adjustLockTotal(index, amount) {
+            const newTotal = (lockData[index].total || 0) + amount;
+            if (newTotal >= 0) {
+                lockData[index].total = newTotal;
+                renderLockItems();
+                updateProgressChart();
+                updateOverallProgress();
+            }
+        }
+
+        // Update installed lock quantity
+        function updateLockInstalled(index, value) {
+            const installed = parseInt(value) || 0;
+            lockData[index].installed = Math.min(installed, lockData[index].total);
+            renderLockItems();
+            updateProgressChart();
+            updateOverallProgress();
+        }
+
+        // Adjust installed lock quantity
+        function adjustLockInstalled(index, amount) {
+            const current = lockData[index].installed || 0;
+            const newValue = current + amount;
+            
+            if (newValue >= 0 && newValue <= lockData[index].total) {
+                lockData[index].installed = newValue;
+                renderLockItems();
+                updateProgressChart();
+                updateOverallProgress();
+            }
+        }
+
+        // Update today's installation count
+        function updateTodayInstall(index, value) {
+            const todayValue = parseInt(value) || 0;
+            const maxAllowed = lockData[index].total - lockData[index].installed;
+            lockData[index].todayInstall = Math.min(todayValue, maxAllowed);
+            renderLockItems();
+        }
+
+        // Adjust today's installation count
+        function adjustTodayInstall(index, amount) {
+            const current = lockData[index].todayInstall || 0;
+            const newValue = current + amount;
+            const maxAllowed = lockData[index].total - lockData[index].installed;
+            
+            if (newValue >= 0 && newValue <= maxAllowed) {
+                lockData[index].todayInstall = newValue;
+                renderLockItems();
+            }
+        }
+
+        // Record all installations
+        document.getElementById('recordAllInstalls').addEventListener('click', function() {
+            // Check if there are any installations to record
+            const hasInstallations = lockData.some(lock => lock.todayInstall > 0);
+            
+            if (!hasInstallations) {
+                alert("No installations to record. Please add today's installations first.");
+                return;
+            }
+            
+            if (confirm("Record all installations? This will update the installed counts and add to installation history.")) {
+                const today = new Date();
+                const installDate = today.toLocaleDateString();
+                
+                lockData.forEach((lock, index) => {
+                    if (lock.todayInstall > 0) {
+                        // Add to installation history
+                        const historyEntry = {
+                            date: today.toISOString(),
+                            displayDate: installDate,
+                            lockType: lock.name,
+                            quantity: lock.todayInstall,
+                            id: Date.now() + index // Ensure unique ID
+                        };
+                        
+                        // Update installed count
+                        lock.installed += lock.todayInstall;
+                        
+                        // Add to history
+                        installationHistory.push(historyEntry);
+                        
+                        // Reset today's install
+                        lock.todayInstall = 0;
+                    }
+                });
+                
+                // Update the UI
+                renderLockItems();
+                renderInstallationHistory();
+                updateProgressChart();
+                updateTimelineChart();
+                updateOverallProgress();
+                saveData();
+                
+                alert(`Installations recorded for ${installDate}`);
+            }
+        });
+
+        // Record installation to history (individual record - keeping for reference but not using)
+        function recordInstallation(index) {
+            const quantity = parseInt(prompt(`How many ${lockData[index].name} locks did you install?`, "1")) || 0;
+            
+            if (quantity > 0) {
+                const remaining = lockData[index].total - lockData[index].installed;
+                const actualQuantity = Math.min(quantity, remaining);
+                
+                if (actualQuantity > 0) {
+                    // Update the installed count
+                    lockData[index].installed += actualQuantity;
+                    
+                    // Add to installation history
+                    const today = new Date();
+                    const historyEntry = {
+                        date: today.toISOString(),
+                        displayDate: today.toLocaleDateString(),
+                        lockType: lockData[index].name,
+                        quantity: actualQuantity,
+                        id: Date.now()
+                    };
+                    
+                    installationHistory.push(historyEntry);
+                    
+                    // Update the UI
+                    renderLockItems();
+                    renderInstallationHistory();
+                    updateProgressChart();
+                    updateTimelineChart();
+                    updateOverallProgress();
+                    saveData();
+                } else {
+                    alert("All locks of this type are already installed.");
+                }
+            }
+        }
+
+        // Render installation history
+        function renderInstallationHistory() {
+            const tableBody = document.getElementById('installationHistoryBody');
+            tableBody.innerHTML = '';
+            
+            // Sort by date, most recent first
+            const sortedHistory = [...installationHistory].sort((a, b) => 
+                new Date(b.date) - new Date(a.date)
+            );
+            
+            if (sortedHistory.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td colspan="4" class="py-4 px-4 text-center">No installation records yet</td>
+                `;
+                tableBody.appendChild(row);
+                return;
+            }
+            
+            sortedHistory.forEach(entry => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="py-2 px-4">${entry.displayDate}</td>
+                    <td class="py-2 px-4">${entry.lockType}</td>
+                    <td class="py-2 px-4">${entry.quantity}</td>
+                    <td class="py-2 px-4">
+                        <button class="text-red-500 hover:text-red-700" onclick="removeInstallationRecord(${entry.id})">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Remove installation record
+        function removeInstallationRecord(id) {
+            if (confirm('Are you sure you want to remove this installation record?')) {
+                const index = installationHistory.findIndex(entry => entry.id === id);
+                
+                if (index !== -1) {
+                    const entry = installationHistory[index];
+                    
+                    // Find the lock type
+                    const lockIndex = lockData.findIndex(lock => lock.name === entry.lockType);
+                    
+                    if (lockIndex !== -1) {
+                        // Reduce the installed count
+                        lockData[lockIndex].installed = Math.max(0, lockData[lockIndex].installed - entry.quantity);
+                    }
+                    
+                    // Remove from history
+                    installationHistory.splice(index, 1);
+                    
+                    // Update UI
+                    renderLockItems();
+                    renderInstallationHistory();
+                    updateProgressChart();
+                    updateTimelineChart();
+                    updateOverallProgress();
+                    saveData();
+                }
+            }
+        }
+
+        // Add custom lock type
+        document.getElementById('addCustomLock').addEventListener('click', function() {
+            const name = prompt('Enter custom lock type name:');
+            if (name) {
+                lockData.push({ name, total: 0, installed: 0 });
+                renderLockItems();
+                updateProgressChart();
+                updateOverallProgress();
+            }
+        });
+
+        // Remove custom lock type
+        function removeLockType(index) {
+            if (confirm('Are you sure you want to remove this lock type?')) {
+                const lockName = lockData[index].name;
+                
+                // Remove related installation history
+                installationHistory = installationHistory.filter(entry => entry.lockType !== lockName);
+                
+                // Remove the lock type
+                lockData.splice(index, 1);
+                
+                // Update UI
+                renderLockItems();
+                renderInstallationHistory();
+                updateProgressChart();
+                updateTimelineChart();
+                updateOverallProgress();
+                saveData();
+            }
+        }
+
+        // Update progress chart
+        let progressChart;
+        function updateProgressChart() {
+            const ctx = document.getElementById('progressChart').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (progressChart) {
+                progressChart.destroy();
+            }
+            
+            const labels = lockData.map(lock => lock.name);
+            const installed = lockData.map(lock => lock.installed);
+            const remaining = lockData.map(lock => lock.total - lock.installed);
+            
+            progressChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Installed',
+                            data: installed,
+                            backgroundColor: 'rgba(59, 130, 246, 0.8)'
+                        },
+                        {
+                            label: 'Remaining',
+                            data: remaining,
+                            backgroundColor: 'rgba(209, 213, 219, 0.8)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: true,
+                            ticks: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update timeline chart
+        let timelineChart;
+        function updateTimelineChart() {
+            const ctx = document.getElementById('timelineChart').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (timelineChart) {
+                timelineChart.destroy();
+            }
+            
+            if (installationHistory.length === 0) {
+                return;
+            }
+            
+            // Group installations by date
+            const dateGroups = {};
+            installationHistory.forEach(entry => {
+                if (!dateGroups[entry.displayDate]) {
+                    dateGroups[entry.displayDate] = 0;
+                }
+                dateGroups[entry.displayDate] += entry.quantity;
+            });
+            
+            // Convert to chart data (last 7 dates)
+            const dates = Object.keys(dateGroups).sort((a, b) => 
+                new Date(a) - new Date(b)
+            ).slice(-7);
+            
+            const installations = dates.map(date => dateGroups[date]);
+            
+            timelineChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Locks Installed',
+                        data: installations,
+                        fill: true,
+                        backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        tension: 0.3,
+                        pointBackgroundColor: 'rgba(59, 130, 246, 1)',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update overall progress
+        function updateOverallProgress() {
+            const totalLocks = lockData.reduce((sum, lock) => sum + lock.total, 0);
+            const installedLocks = lockData.reduce((sum, lock) => sum + lock.installed, 0);
+            
+            let percentage = 0;
+            if (totalLocks > 0) {
+                percentage = Math.round((installedLocks / totalLocks) * 100);
+            }
+            
+            document.getElementById('overallProgressBar').style.width = `${percentage}%`;
+            document.getElementById('overallPercentage').textContent = `${percentage}%`;
+        }
+
+        // Save data
+        function saveData() {
+            localStorage.setItem('lockData', JSON.stringify(lockData));
+            localStorage.setItem('installationHistory', JSON.stringify(installationHistory));
+            localStorage.setItem('lockNotes', document.getElementById('notesArea').value);
+            
+            const now = new Date();
+            localStorage.setItem('lastSavedTime', now.toISOString());
+            document.getElementById('lastSaved').textContent = `Last saved: ${now.toLocaleString()}`;
+        }
+
+        // Generate report
+        document.getElementById('generateReportBtn').addEventListener('click', function() {
+            const totalLocks = lockData.reduce((sum, lock) => sum + lock.total, 0);
+            const installedLocks = lockData.reduce((sum, lock) => sum + lock.installed, 0);
+            let percentage = 0;
+            if (totalLocks > 0) {
+                percentage = Math.round((installedLocks / totalLocks) * 100);
+            }
+            
+            // Group installations by date for reporting
+            const recentDates = {};
+            installationHistory.forEach(entry => {
+                if (!recentDates[entry.displayDate]) {
+                    recentDates[entry.displayDate] = 0;
+                }
+                recentDates[entry.displayDate] += entry.quantity;
+            });
+            
+            const sortedDates = Object.keys(recentDates).sort((a, b) => 
+                new Date(b) - new Date(a)
+            ).slice(0, 7); // Last 7 days with activity
+            
+            // Format for HTML report
+            const dateRows = sortedDates.map(date => 
+                `<tr>
+                    <td style="padding: 8px; border-bottom: 1px solid #e2e8f0;">${date}</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; text-align: center;">${recentDates[date]}</td>
+                </tr>`
+            ).join('');
+            
+            // Group lock types by category for better reporting
+            const lockRows = lockData.map(lock => {
+                const percent = lock.total > 0 ? Math.round((lock.installed/lock.total)*100) : 0;
+                const status = percent === 100 ? '✓' : 
+                               percent >= 75 ? '◔' :
+                               percent >= 50 ? '◑' :
+                               percent >= 25 ? '◕' : '○';
+                               
+                return `<tr>
+                    <td style="padding: 8px; border-bottom: 1px solid #e2e8f0;">${lock.name}</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; text-align: center;">${lock.installed}</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; text-align: center;">${lock.total}</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; text-align: center;">${percent}%</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; text-align: center; font-size: 1.2em; color: ${percent === 100 ? '#059669' : percent >= 75 ? '#2563eb' : percent >= 50 ? '#9333ea' : percent >= 25 ? '#d97706' : '#6b7280'};">${status}</td>
+                </tr>`;
+            }).join('');
+            
+            const currentDate = new Date().toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            // Create an HTML report with tables and better formatting
+            const reportContent = `
+<div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; color: #1f2937;">
+    <div style="background: linear-gradient(to right, #1e3a8a, #3b82f6); color: white; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 15px;">
+        <h1 style="margin: 0; font-size: 20px; font-weight: bold;">LOCK INSTALLATION REPORT</h1>
+        <p style="margin: 5px 0 0; font-size: 14px;">${currentDate}</p>
+    </div>
+
+    <div style="background-color: white; border-radius: 8px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">
+        <h2 style="color: #1e3a8a; border-bottom: 2px solid #3b82f6; padding-bottom: 8px; margin-top: 0; font-size: 16px;">PROJECT STATUS SUMMARY</h2>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center;">
+            <div style="padding: 10px;">
+                <div style="font-size: 24px; font-weight: bold; color: #3b82f6;">${percentage}%</div>
+                <div style="color: #6b7280; font-size: 12px;">COMPLETION</div>
+            </div>
+            <div style="padding: 10px;">
+                <div style="font-size: 24px; font-weight: bold; color: #3b82f6;">${totalLocks}</div>
+                <div style="color: #6b7280; font-size: 12px;">TOTAL LOCKS</div>
+            </div>
+            <div style="padding: 10px;">
+                <div style="font-size: 24px; font-weight: bold; color: #3b82f6;">${installedLocks}</div>
+                <div style="color: #6b7280; font-size: 12px;">INSTALLED</div>
+            </div>
+            <div style="padding: 10px;">
+                <div style="font-size: 24px; font-weight: bold; color: #3b82f6;">${totalLocks - installedLocks}</div>
+                <div style="color: #6b7280; font-size: 12px;">REMAINING</div>
+            </div>
+        </div>
+    </div>
+
+    <div style="background-color: white; border-radius: 8px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">
+        <h2 style="color: #1e3a8a; border-bottom: 2px solid #3b82f6; padding-bottom: 8px; margin-top: 0; font-size: 16px;">DETAILED BREAKDOWN BY LOCK TYPE</h2>
+        <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px;">
+            <thead>
+                <tr style="background-color: #f3f4f6;">
+                    <th style="padding: 8px; text-align: left; border-bottom: 2px solid #e5e7eb;">LOCK TYPE</th>
+                    <th style="padding: 8px; text-align: center; border-bottom: 2px solid #e5e7eb;">INSTALLED</th>
+                    <th style="padding: 8px; text-align: center; border-bottom: 2px solid #e5e7eb;">TOTAL</th>
+                    <th style="padding: 8px; text-align: center; border-bottom: 2px solid #e5e7eb;">COMPLETION</th>
+                    <th style="padding: 8px; text-align: center; border-bottom: 2px solid #e5e7eb;">STATUS</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${lockRows}
+            </tbody>
+        </table>
+    </div>
+
+    ${sortedDates.length > 0 ? `
+    <div style="background-color: white; border-radius: 8px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">
+        <h2 style="color: #1e3a8a; border-bottom: 2px solid #3b82f6; padding-bottom: 8px; margin-top: 0; font-size: 16px;">RECENT INSTALLATION ACTIVITY</h2>
+        <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px;">
+            <thead>
+                <tr style="background-color: #f3f4f6;">
+                    <th style="padding: 8px; text-align: left; border-bottom: 2px solid #e5e7eb;">DATE</th>
+                    <th style="padding: 8px; text-align: center; border-bottom: 2px solid #e5e7eb;">LOCKS INSTALLED</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${dateRows}
+            </tbody>
+        </table>
+    </div>
+    ` : ''}
+
+    ${document.getElementById('notesArea').value ? `
+    <div style="background-color: white; border-radius: 8px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">
+        <h2 style="color: #1e3a8a; border-bottom: 2px solid #3b82f6; padding-bottom: 8px; margin-top: 0; font-size: 16px;">NOTES</h2>
+        <p style="white-space: pre-line; color: #4b5563; line-height: 1.5; font-size: 14px;">${document.getElementById('notesArea').value}</p>
+    </div>
+    ` : ''}
+
+    <div style="text-align: center; color: #6b7280; font-size: 12px; margin-top: 20px; padding-top: 10px; border-top: 1px solid #e5e7eb;">
+        This report was generated automatically by the Lock Installation Tracker.<br>
+        For questions, please contact the project manager.
+    </div>
+</div>
+            `;
+            
+            // Show the report in the modal
+            const reportOutput = document.getElementById('reportOutput');
+            reportOutput.innerHTML = reportContent;
+            
+            // Open the modal
+            document.getElementById('reportModal').classList.add('active');
+        });
+
+        // Close report modal
+        document.getElementById('closeReportModal').addEventListener('click', function() {
+            document.getElementById('reportModal').classList.remove('active');
+        });
+
+        // Save report as PDF
+        document.getElementById('savePdfBtn').addEventListener('click', function() {
+            // Show loading indicator
+            const loadingIndicator = document.createElement('div');
+            loadingIndicator.style.position = 'fixed';
+            loadingIndicator.style.top = '50%';
+            loadingIndicator.style.left = '50%';
+            loadingIndicator.style.transform = 'translate(-50%, -50%)';
+            loadingIndicator.style.padding = '20px';
+            loadingIndicator.style.background = 'rgba(0,0,0,0.7)';
+            loadingIndicator.style.color = 'white';
+            loadingIndicator.style.borderRadius = '5px';
+            loadingIndicator.style.zIndex = '9999';
+            loadingIndicator.textContent = 'Generating PDF...';
+            document.body.appendChild(loadingIndicator);
+            
+            // Get the report content
+            const reportOutput = document.getElementById('reportOutput');
+            
+            // Get charts data for the report
+            const progressChartCanvas = document.getElementById('progressChart');
+            const timelineChartCanvas = document.getElementById('timelineChart');
+            const overallPercentage = document.getElementById('overallPercentage').textContent;
+            const overallProgressBar = document.getElementById('overallProgressBar').style.width;
+            const notesContent = document.getElementById('notesArea').value;
+            
+            // Get installation history data
+            const installationHistoryBody = document.getElementById('installationHistoryBody');
+            
+            // Create a clone of the report in a new window for better rendering
+            const printWindow = window.open('', '_blank');
+            
+            if (!printWindow) {
+                alert("Please allow pop-ups to generate the PDF");
+                document.body.removeChild(loadingIndicator);
+                return;
+            }
+            
+            // Create progress chart image
+            const progressChartImg = progressChartCanvas ? progressChartCanvas.toDataURL('image/png') : '';
+            
+            // Create timeline chart image
+            const timelineChartImg = timelineChartCanvas ? timelineChartCanvas.toDataURL('image/png') : '';
+            
+            // Create a single-page optimized report
+            const totalLocks = lockData.reduce((sum, lock) => sum + lock.total, 0);
+            const installedLocks = lockData.reduce((sum, lock) => sum + lock.installed, 0);
+            const percentage = totalLocks > 0 ? Math.round((installedLocks / totalLocks) * 100) : 0;
+            
+            // Get current date in a nice format
+            const currentDate = new Date().toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            // Format lock data for the report
+            const lockRows = lockData.map(lock => {
+                const lockPercentage = lock.total > 0 ? Math.round((lock.installed/lock.total)*100) : 0;
+                const status = lockPercentage === 100 ? '✓' : 
+                               lockPercentage >= 75 ? '◔' :
+                               lockPercentage >= 50 ? '◑' :
+                               lockPercentage >= 25 ? '◕' : '○';
+                               
+                return `
+                    <tr>
+                        <td style="padding: 4px 8px; border-bottom: 1px solid #e5e7eb;">${lock.name}</td>
+                        <td style="padding: 4px 8px; border-bottom: 1px solid #e5e7eb; text-align: center;">${lock.installed}</td>
+                        <td style="padding: 4px 8px; border-bottom: 1px solid #e5e7eb; text-align: center;">${lock.total}</td>
+                        <td style="padding: 4px 8px; border-bottom: 1px solid #e5e7eb; text-align: center;">${lockPercentage}%</td>
+                        <td style="padding: 4px 8px; border-bottom: 1px solid #e5e7eb; text-align: center; font-size: 1.2em; color: ${lockPercentage === 100 ? '#059669' : lockPercentage >= 75 ? '#2563eb' : lockPercentage >= 50 ? '#9333ea' : lockPercentage >= 25 ? '#d97706' : '#6b7280'};">${status}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            // Get recent installation history (last 5 entries)
+            const sortedHistory = [...installationHistory].sort((a, b) => 
+                new Date(b.date) - new Date(a.date)
+            ).slice(0, 5);
+            
+            const historyRows = sortedHistory.map(entry => `
+                <tr>
+                    <td style="padding: 4px 8px; border-bottom: 1px solid #e5e7eb;">${entry.displayDate}</td>
+                    <td style="padding: 4px 8px; border-bottom: 1px solid #e5e7eb;">${entry.lockType}</td>
+                    <td style="padding: 4px 8px; border-bottom: 1px solid #e5e7eb; text-align: center;">${entry.quantity}</td>
+                </tr>
+            `).join('');
+            
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Lock Installation Report</title>
+                    <style>
+                        body { 
+                            font-family: 'Helvetica', 'Arial', sans-serif;
+                            padding: 20px;
+                            background-color: white;
+                            font-size: 12px;
+                            line-height: 1.4;
+                            -webkit-print-color-adjust: exact;
+                            print-color-adjust: exact;
+                        }
+                        .pdf-content {
+                            width: 100%;
+                            max-width: 750px;
+                            margin: 0 auto;
+                            padding-bottom: 20px;
+                        }
+                        .header {
+                            background: linear-gradient(to right, #1e3a8a, #3b82f6);
+                            color: white;
+                            padding: 10px 15px;
+                            border-radius: 5px;
+                            margin-bottom: 15px;
+                            text-align: center;
+                        }
+                        .header h1 {
+                            margin: 0;
+                            font-size: 18px;
+                        }
+                        .header p {
+                            margin: 5px 0 0;
+                            font-size: 12px;
+                        }
+                        .grid {
+                            display: grid;
+                            grid-template-columns: 1fr 1fr;
+                            gap: 15px;
+                        }
+                        .section {
+                            border: 1px solid #e5e7eb;
+                            border-radius: 5px;
+                            padding: 10px;
+                            margin-bottom: 12px;
+                            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+                        }
+                        .section-title {
+                            font-size: 14px;
+                            font-weight: bold;
+                            color: #1e3a8a;
+                            border-bottom: 2px solid #3b82f6;
+                            padding-bottom: 5px;
+                            margin: 0 0 8px 0;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            font-size: 11px;
+                        }
+                        th {
+                            background-color: #f3f4f6;
+                            padding: 5px 8px;
+                            text-align: left;
+                            border-bottom: 2px solid #e5e7eb;
+                            font-weight: 600;
+                        }
+                        .progress-bar {
+                            background-color: #e5e7eb;
+                            border-radius: 9999px;
+                            height: 12px;
+                            overflow: hidden;
+                            margin-top: 5px;
+                        }
+                        .progress-value {
+                            background-color: #3b82f6;
+                            height: 100%;
+                            border-radius: 9999px;
+                        }
+                        .stats-grid {
+                            display: grid;
+                            grid-template-columns: repeat(4, 1fr);
+                            gap: 5px;
+                            text-align: center;
+                            margin-bottom: 10px;
+                        }
+                        .stat-box {
+                            padding: 5px;
+                            background-color: #f9fafb;
+                            border-radius: 5px;
+                        }
+                        .stat-value {
+                            font-size: 16px;
+                            font-weight: bold;
+                            color: #3b82f6;
+                        }
+                        .stat-label {
+                            font-size: 9px;
+                            color: #6b7280;
+                        }
+                        .chart-container {
+                            text-align: center;
+                            height: 130px;
+                            margin-bottom: 5px;
+                        }
+                        .chart-container img {
+                            max-height: 100%;
+                            width: auto;
+                            max-width: 100%;
+                            image-rendering: high-quality;
+                            -ms-interpolation-mode: bicubic;
+                        }
+                        .notes-content {
+                            font-size: 10px;
+                            line-height: 1.3;
+                            padding: 8px;
+                            background-color: #f9fafb;
+                            border: 1px solid #e5e7eb;
+                            border-radius: 4px;
+                            margin-bottom: 5px;
+                            overflow: visible;
+                        }
+                        .notes-overflow {
+                            font-size: 9px;
+                            font-style: italic;
+                            color: #6b7280;
+                            text-align: right;
+                            margin-bottom: 10px;
+                        }
+                        .footer {
+                            text-align: center;
+                            color: #6b7280;
+                            font-size: 10px;
+                            margin-top: 30px;
+                            padding-top: 8px;
+                            border-top: 1px solid #e5e7eb;
+                            /* Remove absolute positioning to prevent overlap */
+                            position: relative;
+                            width: 100%;
+                            clear: both;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div id="pdf-content" class="pdf-content">
+                        <!-- Header -->
+                        <div class="header">
+                            <h1>LOCK INSTALLATION REPORT</h1>
+                            <p>${currentDate}</p>
+                        </div>
+                        
+                        <!-- Summary Stats -->
+                        <div class="stats-grid">
+                            <div class="stat-box">
+                                <div class="stat-value">${percentage}%</div>
+                                <div class="stat-label">COMPLETION</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-value">${totalLocks}</div>
+                                <div class="stat-label">TOTAL LOCKS</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-value">${installedLocks}</div>
+                                <div class="stat-label">INSTALLED</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-value">${totalLocks - installedLocks}</div>
+                                <div class="stat-label">REMAINING</div>
+                            </div>
+                        </div>
+                        
+                        <div class="grid">
+                            <!-- Left Column -->
+                            <div>
+                                <!-- Lock Breakdown Section -->
+                                <div class="section">
+                                    <h2 class="section-title">LOCK BREAKDOWN</h2>
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>LOCK TYPE</th>
+                                                <th style="text-align: center;">INSTALLED</th>
+                                                <th style="text-align: center;">TOTAL</th>
+                                                <th style="text-align: center;">%</th>
+                                                <th style="text-align: center;">STATUS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${lockRows}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                
+                                <!-- Recent Activity Section -->
+                                <div class="section">
+                                    <h2 class="section-title">RECENT INSTALLATION ACTIVITY</h2>
+                                    ${sortedHistory.length > 0 ? `
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>DATE</th>
+                                                <th>LOCK TYPE</th>
+                                                <th style="text-align: center;">QTY</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${historyRows}
+                                        </tbody>
+                                    </table>
+                                    ` : `<p style="color: #6b7280; font-style: italic;">No recent installation activity</p>`}
+                                </div>
+                            </div>
+                            
+                            <!-- Right Column -->
+                            <div>
+                                <!-- Progress Dashboard -->
+                                <div class="section">
+                                    <h2 class="section-title">PROGRESS DASHBOARD</h2>
+                                    <div class="chart-container">
+                                        <img src="${progressChartImg}" alt="Progress Chart">
+                                    </div>
+                                </div>
+                                
+                                <!-- Overall Completion -->
+                                <div class="section">
+                                    <h2 class="section-title">OVERALL COMPLETION</h2>
+                                    <div class="progress-bar">
+                                        <div class="progress-value" style="width: ${overallProgressBar};"></div>
+                                    </div>
+                                    <p style="text-align: right; margin-top: 2px; font-weight: 500; font-size: 10px;">${overallPercentage}</p>
+                                </div>
+                                
+                                <!-- Installation Timeline -->
+                                <div class="section">
+                                    <h2 class="section-title">INSTALLATION TIMELINE</h2>
+                                    <div class="chart-container">
+                                        <img src="${timelineChartImg}" alt="Timeline Chart">
+                                    </div>
+                                </div>
+                                
+                                <!-- Notes Section (if available) -->
+                                ${notesContent ? `
+                                <div class="section">
+                                    <h2 class="section-title">NOTES</h2>
+                                    <div class="notes-content">${notesContent.split('\n').slice(0, 20).join('<br>')}</div>
+                                    ${notesContent.split('\n').length > 20 ? 
+                                      `<div class="notes-overflow">(${notesContent.split('\n').length - 20} more lines not shown)</div>` : ''}
+                                </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                        
+                        <!-- Clear spacing div -->
+                        <div style="height: 20px; clear: both;"></div>
+                        
+                        <!-- Footer -->
+                        <div class="footer">
+                            This report was generated automatically by the Lock Installation Tracker.<br>
+                            For questions, please contact the project manager.
+                        </div>
+                    </div>
+                </body>
+                </html>
+            `);
+            
+            printWindow.document.close();
+            
+            // Give the browser time to load and render content
+            setTimeout(() => {
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF('p', 'pt', 'a4');
+                    
+                    const contentElement = printWindow.document.getElementById('pdf-content');
+                    
+                    // Process notes to ensure they fit in the PDF
+                    const processNotesForPDF = () => {
+                        const notesContent = document.getElementById('notesArea').value || '';
+                        if (notesContent) {
+                            // Limit to 20 lines maximum for PDF
+                            return {
+                                text: notesContent.split('\n').slice(0, 20).join('\n'),
+                                overflow: notesContent.split('\n').length > 20
+                            };
+                        }
+                        return { text: '', overflow: false };
+                    };
+                    
+                    html2canvas(contentElement, {
+                        scale: 2.0, // Higher scale for better resolution
+                        useCORS: true,
+                        allowTaint: true,
+                        scrollX: 0,
+                        scrollY: 0,
+                        windowWidth: contentElement.offsetWidth,
+                        windowHeight: contentElement.offsetHeight,
+                        logging: false,
+                        letterRendering: true,
+                        imageTimeout: 0,
+                        removeContainer: true,
+                        foreignObjectRendering: false, // Better text rendering
+                        onclone: function(documentClone) {
+                            // Ensure notes are properly formatted in the cloned document
+                            const notesContentElement = documentClone.querySelector('.notes-content');
+                            if (notesContentElement) {
+                                notesContentElement.style.whiteSpace = 'normal';
+                                notesContentElement.style.overflow = 'visible';
+                                notesContentElement.style.maxHeight = 'none';
+                            }
+                        }
+                    }).then(canvas => {
+                        // Add the canvas as an image to the PDF with higher quality
+                        const imgData = canvas.toDataURL('image/png', 1.0); // Use PNG for better quality
+                        const pdfWidth = doc.internal.pageSize.getWidth();
+                        const pdfHeight = doc.internal.pageSize.getHeight();
+                        const imgWidth = canvas.width;
+                        const imgHeight = canvas.height;
+                        
+                        // Force content to fit on a single page
+                        const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
+                        const imgX = (pdfWidth - imgWidth * ratio) / 2;
+                        
+                        // Add image to fit on a single page
+                        doc.addImage(imgData, 'JPEG', imgX, 0, imgWidth * ratio, imgHeight * ratio);
+                        
+                        // Save the PDF with job name in the filename if available
+                        const pdfFileName = currentJobName ? 
+                            `Lock_Installation_Report_${currentJobName.replace(/[^a-z0-9]/gi, '_')}.pdf` : 
+                            'Lock_Installation_Report.pdf';
+                        doc.save(pdfFileName);
+                        
+                        // Close the print window and clean up
+                        printWindow.close();
+                        document.body.removeChild(loadingIndicator);
+                    }).catch(error => {
+                        console.error('Error generating PDF:', error);
+                        alert('There was an error generating the PDF. Please try again.');
+                        printWindow.close();
+                        document.body.removeChild(loadingIndicator);
+                    });
+                } catch (error) {
+                    console.error('Error initializing PDF generation:', error);
+                    alert('There was an error initializing PDF generation. Please try again.');
+                    printWindow.close();
+                    document.body.removeChild(loadingIndicator);
+                }
+            }, 1000);
+        });
+
+        // Notes change event
+        document.getElementById('notesArea').addEventListener('input', function() {
+            notes = this.value;
+        });
+
+        // Calculator functionality
+        const calculator = {
+            displayValue: '0',
+            firstOperand: null,
+            waitingForSecondOperand: false,
+            operator: null,
+        };
+
+        function updateCalculatorDisplay() {
+            document.getElementById('calcDisplay').textContent = calculator.displayValue;
+        }
+
+        function inputDigit(digit) {
+            const { displayValue, waitingForSecondOperand } = calculator;
+            
+            if (waitingForSecondOperand) {
+                calculator.displayValue = digit;
+                calculator.waitingForSecondOperand = false;
+            } else {
+                calculator.displayValue = displayValue === '0' ? digit : displayValue + digit;
+            }
+        }
+
+        function inputDecimal(dot) {
+            if (calculator.waitingForSecondOperand) {
+                calculator.displayValue = '0.';
+                calculator.waitingForSecondOperand = false;
+                return;
+            }
+            
+            if (!calculator.displayValue.includes(dot)) {
+                calculator.displayValue += dot;
+            }
+        }
+
+        function handleOperator(nextOperator) {
+            const { firstOperand, displayValue, operator } = calculator;
+            const inputValue = parseFloat(displayValue);
+            
+            if (operator && calculator.waitingForSecondOperand) {
+                calculator.operator = nextOperator;
+                return;
+            }
+            
+            if (firstOperand === null && !isNaN(inputValue)) {
+                calculator.firstOperand = inputValue;
+            } else if (operator) {
+                const result = calculate(firstOperand, inputValue, operator);
+                calculator.displayValue = `${parseFloat(result.toFixed(7))}`;
+                calculator.firstOperand = result;
+            }
+            
+            calculator.waitingForSecondOperand = true;
+            calculator.operator = nextOperator;
+        }
+
+        function calculate(firstOperand, secondOperand, operator) {
+            if (operator === '+') return firstOperand + secondOperand;
+            if (operator === '-') return firstOperand - secondOperand;
+            if (operator === '*') return firstOperand * secondOperand;
+            if (operator === '/') return firstOperand / secondOperand;
+            
+            return secondOperand;
+        }
+
+        function resetCalculator() {
+            calculator.displayValue = '0';
+            calculator.firstOperand = null;
+            calculator.waitingForSecondOperand = false;
+            calculator.operator = null;
+        }
+
+        function handleCalculatorAction(element) {
+            if (element.dataset.digit) {
+                inputDigit(element.dataset.digit);
+            } else if (element.dataset.operation) {
+                handleOperator(element.dataset.operation);
+            } else if (element.dataset.action === 'calculate') {
+                if (calculator.firstOperand && calculator.operator) {
+                    const secondOperand = parseFloat(calculator.displayValue);
+                    const result = calculate(calculator.firstOperand, secondOperand, calculator.operator);
+                    calculator.displayValue = `${parseFloat(result.toFixed(7))}`;
+                    calculator.firstOperand = result;
+                    calculator.waitingForSecondOperand = false;
+                    calculator.operator = null;
+                }
+            } else if (element.dataset.action === 'clear') {
+                resetCalculator();
+            } else if (element.dataset.action === 'backspace') {
+                calculator.displayValue = calculator.displayValue.slice(0, -1) || '0';
+            } else if (element.dataset.action === 'copy') {
+                navigator.clipboard.writeText(calculator.displayValue)
+                    .then(() => alert('Value copied!'))
+                    .catch(err => console.error('Could not copy text: ', err));
+            } else if (element.dataset.action === 'percent') {
+                calculator.displayValue = (parseFloat(calculator.displayValue) / 100).toString();
+            }
+            
+            updateCalculatorDisplay();
+        }
+
+        // Add event listeners to calculator keys
+        document.querySelectorAll('.calculator-key').forEach(key => {
+            key.addEventListener('click', () => {
+                handleCalculatorAction(key);
+            });
+        });
+
+        // Job management functionality
+        let currentJobName = '';
+        let savedJobs = JSON.parse(localStorage.getItem('savedJobs')) || {};
+        
+        // Initialize job selector dropdown
+        function initializeJobSelector() {
+            const jobSelector = document.getElementById('jobSelector');
+            jobSelector.innerHTML = '<option value="">-- Select Job --</option>';
+            
+            // Add saved jobs to dropdown
+            Object.keys(savedJobs).sort().forEach(jobName => {
+                const option = document.createElement('option');
+                option.value = jobName;
+                option.textContent = jobName;
+                jobSelector.appendChild(option);
+            });
+            
+            // Select current job if there is one
+            if (currentJobName) {
+                jobSelector.value = currentJobName;
+            }
+        }
+        
+        // Save current job
+        function saveCurrentJob(showAlert = true) {
+            if (!currentJobName) return;
+            
+            // Create a deep copy of the data to avoid reference issues
+            const jobData = {
+                lockData: JSON.parse(JSON.stringify(lockData)),
+                installationHistory: JSON.parse(JSON.stringify(installationHistory)),
+                notes: document.getElementById('notesArea').value,
+                lastSaved: new Date().toISOString()
+            };
+            
+            savedJobs[currentJobName] = jobData;
+            localStorage.setItem('savedJobs', JSON.stringify(savedJobs));
+            
+            // Update last saved indicator
+            document.getElementById('lastSaved').textContent = `Last saved: ${new Date(jobData.lastSaved).toLocaleString()}`;
+            
+            if (showAlert) {
+                alert(`Job "${currentJobName}" saved successfully!`);
+            }
+        }
+        
+        // Load selected job
+        function loadJob(jobName) {
+            if (!jobName || !savedJobs[jobName]) {
+                alert('Please select a valid job to load.');
+                return;
+            }
+            
+            // Save current job first if one is selected
+            if (currentJobName && currentJobName !== jobName) {
+                saveCurrentJob(false); // Silent save without alert
+            }
+            
+            // Reset to default data before loading
+            resetToDefaultData();
+            
+            const jobData = savedJobs[jobName];
+            
+            // Load job data
+            lockData = jobData.lockData;
+            installationHistory = jobData.installationHistory || [];
+            document.getElementById('notesArea').value = jobData.notes || '';
+            lastSaved = jobData.lastSaved || null;
+            
+            // Update UI
+            currentJobName = jobName;
+            renderLockItems();
+            renderInstallationHistory();
+            updateProgressChart();
+            updateTimelineChart();
+            updateOverallProgress();
+            
+            if (lastSaved) {
+                document.getElementById('lastSaved').textContent = `Last saved: ${new Date(lastSaved).toLocaleString()}`;
+            } else {
+                document.getElementById('lastSaved').textContent = '';
+            }
+            
+            // Update job selector to show current job
+            document.getElementById('jobSelector').value = jobName;
+            
+            alert(`Job "${jobName}" loaded successfully!`);
+        }
+        
+        // Save as new job
+        function saveAsNewJob() {
+            const newJobName = document.getElementById('newJobName').value.trim();
+            
+            if (!newJobName) {
+                alert('Please enter a job name.');
+                return;
+            }
+            
+            // Check if job name already exists
+            if (savedJobs[newJobName]) {
+                if (!confirm(`A job named "${newJobName}" already exists. Do you want to overwrite it?`)) {
+                    return;
+                }
+            }
+            
+            // Save current data as new job
+            currentJobName = newJobName;
+            
+            // Create a deep copy of the data to avoid reference issues
+            const jobData = {
+                lockData: JSON.parse(JSON.stringify(lockData)),
+                installationHistory: JSON.parse(JSON.stringify(installationHistory)),
+                notes: document.getElementById('notesArea').value,
+                lastSaved: new Date().toISOString()
+            };
+            
+            savedJobs[newJobName] = jobData;
+            localStorage.setItem('savedJobs', JSON.stringify(savedJobs));
+            
+            // Update last saved indicator
+            document.getElementById('lastSaved').textContent = `Last saved: ${new Date(jobData.lastSaved).toLocaleString()}`;
+            
+            // Update job selector
+            initializeJobSelector();
+            
+            // Clear the input field
+            document.getElementById('newJobName').value = '';
+            
+            alert(`Job "${newJobName}" saved successfully!`);
+        }
+        
+        // Delete selected job
+        function deleteJob() {
+            const jobName = document.getElementById('jobSelector').value;
+            
+            if (!jobName || !savedJobs[jobName]) {
+                alert('Please select a valid job to delete.');
+                return;
+            }
+            
+            if (confirm(`Are you sure you want to delete the job "${jobName}"?`)) {
+                delete savedJobs[jobName];
+                localStorage.setItem('savedJobs', JSON.stringify(savedJobs));
+                
+                // Reset current job if deleted
+                if (currentJobName === jobName) {
+                    currentJobName = '';
+                }
+                
+                // Update job selector
+                initializeJobSelector();
+                
+                alert(`Job "${jobName}" deleted successfully!`);
+            }
+        }
+        
+        // Create a new job (reset to defaults)
+        function createNewJob() {
+            // Confirm if there are unsaved changes in the current job
+            if (currentJobName) {
+                if (confirm(`Do you want to save changes to "${currentJobName}" before creating a new job?`)) {
+                    saveCurrentJob(false);
+                }
+            }
+            
+            // Reset to default data
+            resetToDefaultData();
+            currentJobName = '';
+            document.getElementById('notesArea').value = '';
+            document.getElementById('jobSelector').value = '';
+            document.getElementById('lastSaved').textContent = '';
+            
+            // Update UI
+            renderLockItems();
+            renderInstallationHistory();
+            updateProgressChart();
+            updateTimelineChart();
+            updateOverallProgress();
+            
+            alert('New job created. Use "Save As New Job" to save it with a name.');
+        }
+        
+        // Event listeners for job management
+        document.getElementById('newJobBtn').addEventListener('click', createNewJob);
+        
+        document.getElementById('loadJobBtn').addEventListener('click', function() {
+            const jobName = document.getElementById('jobSelector').value;
+            loadJob(jobName);
+        });
+        
+        document.getElementById('saveAsNewJobBtn').addEventListener('click', saveAsNewJob);
+        
+        document.getElementById('deleteJobBtn').addEventListener('click', deleteJob);
+        
+        // Modify save button to save current job if one is selected
+        document.getElementById('saveButton').addEventListener('click', function() {
+            if (currentJobName) {
+                saveCurrentJob();
+            } else {
+                saveData();
+                alert('Data saved successfully! (No job selected)');
+            }
+        });
+
+        // Initialize the application
+        initializeUI();
+        initializeJobSelector();
+
+        // Auto-save data every minute
+        setInterval(function() {
+            if (currentJobName) {
+                saveCurrentJob();
+            } else {
+            saveData();
+            }
+            console.log('Auto-saved at', new Date().toLocaleTimeString());
+        }, 60000);
+    </script>
+</body>
+</html> 

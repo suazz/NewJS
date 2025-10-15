@@ -1,0 +1,19 @@
+To add a new user and make them an administrator using the net user command in Windows 11, follow these steps:
+
+Open an elevated Command Prompt:
+
+Press the Windows key, type "cmd," right-click on "Command Prompt," and select "Run as administrator."
+Create the new user:
+
+Type the following command, replacing "newuser" with the desired username and "password123" with the desired password:
+net user newuser password123 /add
+Promote the user to administrator:
+
+Type the following command:
+net localgroup administrators newuser /add
+Example:
+
+To create a user named "john" with the password "secret" and make them an administrator, you would enter the following commands:
+
+net user [name] [password] /add
+net localgroup administrators [name] /add

@@ -1,0 +1,100 @@
+================================================================================
+  FOLDER STRUCTURE - WHAT GOES WHERE
+================================================================================
+
+This shows EXACTLY how your htdocs/ folder should look after upload:
+
+htdocs/                              ← Your InfinityFree web root
+│
+├── .htaccess                        ← CRITICAL! Makes React routing work
+├── index.html                       ← Main app page
+├── manifest.json                    ← PWA manifest
+├── favicon.ico                      ← Browser tab icon
+├── electron.js                      ← Electron config (ignore for web)
+├── asset-manifest.json              ← Build info
+│
+├── static/                          ← All compiled app files
+│   ├── css/
+│   │   ├── main.5574f80e.css        ← Your app's styles
+│   │   └── main.5574f80e.css.map    ← Source map (for debugging)
+│   │
+│   └── js/
+│       ├── main.2577fccf.js         ← Your app's main code
+│       ├── main.2577fccf.js.LICENSE.txt
+│       ├── main.2577fccf.js.map     ← Source map
+│       ├── 455.8eda7dd0.chunk.js    ← Additional code chunk
+│       ├── 455.8eda7dd0.chunk.js.map
+│       ├── 977.f4bd5922.chunk.js    ← Additional code chunk
+│       ├── 977.f4bd5922.chunk.js.LICENSE.txt
+│       └── 977.f4bd5922.chunk.js.map
+│
+└── api/                             ← Your backend PHP files
+    ├── config.php                   ← Database connection (⚠️ UPDATE THIS!)
+    ├── auth.php                     ← Handles login/registration
+    ├── jobs.php                     ← Handles job CRUD operations
+    ├── trackers.php                 ← Handles tracker data (Lock/SST/Invoice)
+    └── files.php                    ← Handles file uploads
+
+================================================================================
+  HOW TO UPLOAD
+================================================================================
+
+STEP 1: Open FileZilla (or your FTP client)
+
+STEP 2: Connect to InfinityFree
+  - Host: ftpupload.net
+  - Username: (from your InfinityFree panel)
+  - Password: (from your InfinityFree panel)
+
+STEP 3: Navigate to htdocs/ folder (on the RIGHT side in FileZilla)
+  - You should see the remote server's htdocs/ folder
+  - It might have some default files - you can delete them or leave them
+
+STEP 4: Select ALL files in this "deploy" folder (on the LEFT side)
+  - Select everything: .htaccess, index.html, static/, api/, etc.
+  - Right-click → Upload (or just drag and drop to the right side)
+
+STEP 5: Wait for upload to complete
+  - FileZilla will show progress at the bottom
+  - Make sure ALL files transferred successfully
+
+================================================================================
+  WHAT YOU'RE ACTUALLY UPLOADING
+================================================================================
+
+From this deploy folder → To InfinityFree htdocs/
+
+  deploy/.htaccess              → htdocs/.htaccess
+  deploy/index.html             → htdocs/index.html
+  deploy/manifest.json          → htdocs/manifest.json
+  deploy/favicon.ico            → htdocs/favicon.ico
+  deploy/electron.js            → htdocs/electron.js
+  deploy/asset-manifest.json    → htdocs/asset-manifest.json
+  
+  deploy/static/                → htdocs/static/
+    deploy/static/css/          → htdocs/static/css/
+    deploy/static/js/           → htdocs/static/js/
+  
+  deploy/api/                   → htdocs/api/
+    deploy/api/config.php       → htdocs/api/config.php
+    deploy/api/auth.php         → htdocs/api/auth.php
+    deploy/api/jobs.php         → htdocs/api/jobs.php
+    deploy/api/trackers.php     → htdocs/api/trackers.php
+    deploy/api/files.php        → htdocs/api/files.php
+
+================================================================================
+  IMPORTANT FILES TO CHECK
+================================================================================
+
+After upload, verify these files exist in htdocs/:
+
+  ✓ .htaccess (might be hidden - enable "Show hidden files" in FileZilla)
+  ✓ index.html
+  ✓ static/css/main.5574f80e.css
+  ✓ static/js/main.2577fccf.js
+  ✓ api/config.php
+
+If any are missing, the app won't work!
+
+================================================================================
+

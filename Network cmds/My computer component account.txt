@@ -1,0 +1,76 @@
+
+My computer component account:
+DB-VISIONLINE
+visionlinesdb
+
+
+net user [name] [password] /add
+net user DB-VISIONLINE visionlinesdb /add
+
+net localgroup administrators DB-VISIONLINE /add
+
+net user DB-VISIONLINE visionlinesdb /add
+net localgroup administrators DB-VISIONLINE /add
+
+to see a list of users:
+net user
+
+
+remove a user:
+net user [name] /delete
+net user DB-VISIONLINE /delete
+
+Add IP address to firewall:
+netsh advfirewall firewall add rule name="Encoder 1" dir=in action=allow remoteip=<IP ddress> enable=yes
+netsh advfirewall firewall add rule name="Encoder 1" dir=out action=allow remoteip=<IP ddress> enable=yes
+
+Allow Port:
+netsh advfirewall firewall add rule name="Allow HTTP from Specific IP" dir=in action=allow protocol=TCP remoteip=<IP ADDRESS> localport=80 enable=yes
+
+-----------------------
+License:
+-----------------------
+
+New Visionline license, do not use it on version 1.28, see KB0012828 for reference
+<Options>
++ Anti-passback
++ Blocking schedules
++ Enkoa integration
++ Extended guest/joiner card
++ Mail notification
++ Mobile Access
++ Mobile service tool for sending of anonymous usage information
++ Name on guest doors
++ PMS Plus
++ SMS notification
++ Track 1
++ Track 2 (POS)
++ Web service for callback
++ Web service for cards
++ Web service for checking and confirming alarms
++ Web service for external card encoding
++ Web service for reading network nodes
++ Web service for sending open/close commands to doors
+<Max clients>
+4
+<Mobile service tool num of licenses>
+10
+<Site ID>
+AO-15014
+<Signature key>
+AAH UL-AES
+<Mobile access>
+Uuid = 11
+Account name = Marriott
+URL = https://hospitality.credential-services.api.assaabloy.com
+User = courtyardsaltlakecitydowntownSLCCD
+Password = <not shown>
+System ID = 3551
+<Supported cards>
++ Mifare Ultralight EV1
++ Mifare Ultralight AES
++ Mifare DESFire EV1/2/3
++ iCLASS
++ Mifare Plus EV1/2
+<Option code>
+8FD4-4D8B-B0AD-3C6D-6F12-FA35-84BF-DF4A-B5CB-5138-74DF-FF98-1318-668F-3C46-5508-C662-EE85-1EAB-9623-2A24-4331-49A9-1015-79B5-B676-6E91-3650-F277-14AE-F247-DA89-A645-6B66-D1E4-66F9-04EC-E8FD-A516-9ED0-78E6-DA3A-13D0-7B93-160D-46C0-B2DF-40AC-DEBB-DB03-B121-D0CD-401E-64CF-9F44-1C6C-E0C3-B1F2-1C9B-C93E-EDAB-2D92-919F-BE0A-2F66-4A98-8B1C-3D0B-AA4A-7461-CDB1-3126-F824-9502-9283-F516-C991-54FA-131B-7029-96D9-E588-5DF7-14A5-3824-345A-2D56-C221-771B-D3D5-B243-EFA8-8890-0E94-3A4A-DBBD-62A6-6888-7447-EF24-192C-EB38-74AA-72F7-EA06-F5BE-D190-46FE-6B54-8EA8-5E5B-CCE9-76D0-3DE1-2DA6-B12D-C0E7-1946-9E13-520E-2BD1-B847-909F-1683-B70D-8F14-83A7-E137-A553-D9B3-6514-F6A7-D81E-E44C-92B8-A1A4-793D-C6F2-6951-A643-C128-AB22-B0DE-DE6E-7AEB-D5D9-A61D-66A4-80E3-2CC0-9787-EC15-41D8-07DA-F509-8A75-5913-A9A5-5028-8528-A0DD-B6A6-7897-7EFA-E4F0-90DD-8A02-D75E-DE3D-DB7B-C032-EF35-07

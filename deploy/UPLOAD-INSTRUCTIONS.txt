@@ -1,0 +1,133 @@
+================================================================================
+  FIELD-TECH PRO SUITE - UPLOAD TO INFINITYFREE
+================================================================================
+
+📁 THIS FOLDER CONTAINS EVERYTHING READY FOR UPLOAD!
+
+All files in this "deploy" folder should be uploaded to your InfinityFree
+htdocs/ folder. The structure is already correct - just upload everything!
+
+================================================================================
+  STEP 1: UPLOAD DATABASE SCHEMA
+================================================================================
+
+BEFORE uploading these files, import the database:
+
+1. Go to InfinityFree Control Panel → phpMyAdmin
+2. Select database: if0_38527655_epiz_12345678_fieldtech
+3. Click "Import" tab
+4. Choose file: ../database/schema.sql (from parent folder)
+5. Click "Go"
+
+⚠️ IMPORTANT: Update api/config.php with your FULL database name!
+
+================================================================================
+  STEP 2: UPLOAD FILES VIA FTP
+================================================================================
+
+FTP Connection Details:
+- Host: ftpupload.net (or check your InfinityFree panel)
+- Username: (from InfinityFree panel)
+- Password: (from InfinityFree panel)
+- Port: 21
+
+Using FileZilla:
+1. Connect to your FTP server
+2. Navigate to "htdocs/" folder on the remote side
+3. Select ALL files and folders from this "deploy" folder on local side
+4. Drag and drop to htdocs/
+
+⚠️ MAKE SURE TO ENABLE "Show hidden files" in FileZilla to see .htaccess!
+
+================================================================================
+  WHAT YOU'RE UPLOADING
+================================================================================
+
+✓ .htaccess              ← Makes React routing work (CRITICAL!)
+✓ index.html             ← Main app entry point
+✓ manifest.json          ← PWA manifest
+✓ favicon.ico            ← App icon
+✓ electron.js            ← Electron config (not used on web, but harmless)
+✓ asset-manifest.json    ← Build manifest
+
+✓ static/                ← All your app files
+  ├── css/               ← Stylesheets
+  └── js/                ← JavaScript bundles
+
+✓ api/                   ← Backend PHP files
+  ├── config.php         ← Database config (UPDATE THIS!)
+  ├── auth.php           ← User authentication
+  ├── jobs.php           ← Job management
+  ├── trackers.php       ← Tracker data management
+  └── files.php          ← File uploads
+
+================================================================================
+  STEP 3: UPDATE api/config.php
+================================================================================
+
+⚠️ BEFORE YOUR APP WILL WORK:
+
+Edit api/config.php and update this line:
+  
+  FROM: define('DB_NAME', 'if0_38527655_epiz_12345678_fieldtech');
+  TO:   define('DB_NAME', 'if0_38527655_YOURDBNAME');
+
+Replace YOURDBNAME with the actual database name from InfinityFree.
+
+You can do this either:
+- Before uploading (edit locally, then upload)
+- After uploading (edit via FTP or InfinityFree File Manager)
+
+================================================================================
+  STEP 4: TEST YOUR APP
+================================================================================
+
+1. Open your InfinityFree domain in browser
+   Example: https://yoursite.infinityfreeapp.com
+
+2. You should see the login page
+3. Create a test account
+4. Test features:
+   - Create a job in Dashboard
+   - Try Lock Tracker
+   - Try SST Tracker
+   - Try Invoice Generator
+
+================================================================================
+  TROUBLESHOOTING
+================================================================================
+
+❌ Blank page or "Not Found" errors?
+   → Make sure .htaccess was uploaded to htdocs/ root
+
+❌ Database connection errors?
+   → Check api/config.php has correct database credentials
+
+❌ "404" on API calls?
+   → Make sure api/ folder is in htdocs/api/
+
+❌ Login not working?
+   → Make sure you imported database/schema.sql first
+
+================================================================================
+  FINAL CHECKLIST
+================================================================================
+
+Before going live, verify:
+
+□ Database schema imported (database/schema.sql)
+□ All files from deploy/ uploaded to htdocs/
+□ .htaccess exists in htdocs/ (enable hidden files view!)
+□ api/config.php updated with correct database name
+□ Can access your site in browser
+□ Can create user account
+□ Can create and view jobs
+□ All trackers work and save data
+
+================================================================================
+
+🎉 You're ready to upload! Just drag everything from this deploy folder
+   to your InfinityFree htdocs/ folder via FTP!
+
+================================================================================
+
